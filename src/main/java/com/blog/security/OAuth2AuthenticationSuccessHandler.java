@@ -8,12 +8,14 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Map;
 
 @Component
@@ -28,6 +30,30 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
     @Autowired
     private com.blog.service.TokenRedisService tokenRedisService;
 
+    @Value("${blog.oauth2.allowed-github-logins:Cakehand-abc}")
+    private String allowedGithubLogins = "Cakehand-abc";
+
+    @Value("${blog.frontend-url:http://localhost:5173}")
+    private String frontendUrl = "http://localhost:5173";
+
+    public boolean isAllowedGithubLogin(String loginName) {
+        if (loginName == null || loginName.isBlank() || allowedGithubLogins == null || allowedGithubLogins.isBlank()) {
+            return false;
+        }
+        String candidate = loginName.trim();
+        return Arrays.stream(allowedGithubLogins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .anyMatch(allowed -> allowed.equalsIgnoreCase(candidate));
+    }
+
+    private String normalizeFrontendBase() {
+        if (frontendUrl == null || frontendUrl.isBlank()) {
+            return "";
+        }
+        return frontendUrl.replaceAll("/+$", "");
+    }
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
         try {
@@ -39,6 +65,12 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
             String githubId = String.valueOf(attributes.get("id"));
             String loginName = (String) attributes.get("login"); // GitHub的用户名
             String avatarUrl = (String) attributes.get("avatar_url"); // 头像
+
+            // 1.5 P0 安全校验：仅允许白名单内的 GitHub 账号登录管理端，防止任意访客自动创建管理员账号
+            if (!isAllowedGithubLogin(loginName)) {
+                response.sendRedirect(normalizeFrontendBase() + "/login?error=unauthorized");
+                return;
+            }
 
             // 2. 检查数据库中是否已绑定过此 GitHub 账号
             LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<>();
@@ -66,7 +98,7 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
             tokenRedisService.storeRefreshToken(user.getUsername(), refreshToken, com.blog.utils.JwtUtils.REFRESH_TOKEN_EXPIRE_TIME);
 
             // 5. 重定向回前端 Vue 项目，并把 Token 带在 URL 后面
-            response.sendRedirect("http://localhost:5173/oauth2/redirect?token=" + accessToken + "&refreshToken=" + refreshToken + "&username=" + user.getUsername());
+            response.sendRedirect(normalizeFrontendBase() + "/oauth2/redirect?token=" + accessToken + "&refreshToken=" + refreshToken + "&username=" + user.getUsername());
         } catch (Exception e) {
             e.printStackTrace();
             response.setContentType("text/html;charset=utf-8");

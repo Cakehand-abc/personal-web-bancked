@@ -40,6 +40,13 @@ public class SiteSettingServiceImpl extends ServiceImpl<SiteSettingMapper, SiteS
         }
 
         try {
+            jdbcTemplate.execute("ALTER TABLE site_setting ADD COLUMN about_readme LONGTEXT");
+            System.out.println("成功添加 about_readme 列");
+        } catch (Exception e) {
+            System.out.println("检查 about_readme 列已存在或添加失败 (预期内)");
+        }
+
+        try {
             jdbcTemplate.execute("ALTER TABLE moment ADD COLUMN tag VARCHAR(50) DEFAULT '生活随笔'");
             System.out.println("成功为 moment 添加 tag 列");
         } catch (Exception e) {

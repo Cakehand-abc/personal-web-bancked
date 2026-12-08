@@ -6,7 +6,7 @@ spring:
     # 替换为你刚才提供的账号和密码
     url: jdbc:mysql://127.0.0.1:3306/personal_blog?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: Hujihan608624
+    password: ${DB_PASSWORD:Hujihan608624}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   security:
@@ -14,8 +14,8 @@ spring:
       client:
         registration:
           github:
-            client-id: Ov23lilPUtZHCtxXa50m
-            client-secret: 8abf2db29283b0e1a890ae5d86b0c5b78128ea51
+            client-id: ${GITHUB_CLIENT_ID:Ov23lilPUtZHCtxXa50m}
+            client-secret: ${GITHUB_CLIENT_SECRET:8abf2db29283b0e1a890ae5d86b0c5b78128ea51}
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
 
   servlet:
@@ -32,8 +32,14 @@ spring:
 
 # 自定义博客配置
 blog:
+  frontend-url: ${BLOG_FRONTEND_URL:http://localhost:5173}
   upload:
-    path: ./uploads/ # 本地存储文件的目录（会生成在项目根目录下）
+    path: ${BLOG_UPLOAD_PATH:./uploads/} # 本地存储文件的目录（会生成在项目根目录下）
+    url-prefix: ${BLOG_UPLOAD_URL_PREFIX:/uploads/}
+  jwt:
+    secret: ${JWT_SECRET:MySecretKeyForPersonalBlogCakehand2026!@#}
+  oauth2:
+    allowed-github-logins: ${OAUTH2_ALLOWED_GITHUB_LOGINS:Cakehand-abc}
 
 mybatis-plus:
   configuration:

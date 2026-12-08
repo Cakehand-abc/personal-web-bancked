@@ -4,8 +4,10 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 import java.util.UUID;
@@ -13,8 +15,15 @@ import java.util.UUID;
 @Component
 public class JwtUtils {
 
-    // 固定的 256 位安全密钥，防止每次重启后端导致旧 Token 失效
-    private static final Key key = Keys.hmacShaKeyFor("MySecretKeyForPersonalBlogCakehand2026!@#".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    @Value("${blog.jwt.secret:MySecretKeyForPersonalBlogCakehand2026!@#}")
+    private String jwtSecret = "MySecretKeyForPersonalBlogCakehand2026!@#";
+
+    private Key getSigningKey() {
+        String effectiveSecret = (jwtSecret != null && jwtSecret.length() >= 32)
+                ? jwtSecret
+                : "MySecretKeyForPersonalBlogCakehand2026!@#";
+        return Keys.hmacShaKeyFor(effectiveSecret.getBytes(StandardCharsets.UTF_8));
+    }
     // Access Token 短有效时间：30 分钟 (1800000 毫秒)
     public static final long ACCESS_TOKEN_EXPIRE_TIME = 30 * 60 * 1000L;
     // Refresh Token 长有效时间：7 天 (604800000 毫秒)
@@ -33,7 +42,7 @@ public class JwtUtils {
                 .setSubject(username)
                 .setIssuedAt(now)
                 .setExpiration(expireDate)
-                .signWith(key)
+                .signWith(getSigningKey())
                 .compact();
     }
 
@@ -50,7 +59,7 @@ public class JwtUtils {
                 .setSubject(username)
                 .setIssuedAt(now)
                 .setExpiration(expireDate)
-                .signWith(key)
+                .signWith(getSigningKey())
                 .compact();
     }
 
@@ -66,7 +75,7 @@ public class JwtUtils {
      */
     public Claims getClaimsFromToken(String token) {
         return Jwts.parserBuilder()
-                .setSigningKey(key)
+                .setSigningKey(getSigningKey())
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
@@ -111,7 +120,7 @@ public class JwtUtils {
      */
     public boolean validateToken(String token) {
         try {
-            Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
+            Jwts.parserBuilder().setSigningKey(getSigningKey()).build().parseClaimsJws(token);
             return true;
         } catch (Exception e) {
             return false;

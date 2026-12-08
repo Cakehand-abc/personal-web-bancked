@@ -3,6 +3,7 @@ package com.blog.config;
 import com.blog.security.JwtAuthenticationFilter;
 import com.blog.security.OAuth2AuthenticationSuccessHandler;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -22,6 +23,9 @@ public class SecurityConfig {
 
     @Autowired
     private OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
+
+    @Value("${blog.frontend-url:http://localhost:5173}")
+    private String frontendUrl = "http://localhost:5173";
 
     /**
      * 核心安全过滤器链配置
@@ -70,7 +74,8 @@ public class SecurityConfig {
                 .successHandler(oAuth2AuthenticationSuccessHandler) // 登录成功后走我们写的处理器签发 JWT
                 .failureHandler((request, response, exception) -> {
                     // 登录失败（如用户取消授权），重定向回前端登录页并带上错误参数
-                    response.sendRedirect("http://localhost:5173/login?error=true");
+                    String base = (frontendUrl == null || frontendUrl.isBlank()) ? "" : frontendUrl.replaceAll("/+$", "");
+                    response.sendRedirect(base + "/login?error=true");
                 })
             )
             // 6. 把我们写的 JWT 过滤器加在 UsernamePassword 过滤器之前

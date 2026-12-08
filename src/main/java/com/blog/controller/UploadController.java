@@ -17,6 +17,9 @@ public class UploadController {
     @Value("${blog.upload.path}")
     private String uploadPath;
 
+    @Value("${blog.upload.url-prefix:/uploads/}")
+    private String uploadUrlPrefix = "/uploads/";
+
     @PostMapping
     public Result<String> uploadFile(@RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) {
@@ -42,10 +45,12 @@ public class UploadController {
             File destFile = new File(directory.getAbsolutePath() + File.separator + newFilename);
             file.transferTo(destFile);
 
-            // 4. 拼接出可以在浏览器直接访问的 URL 链接并返回给前端
-            // 默认后端跑在 8080 端口，所以拼接 http://localhost:8080/uploads/文件名
-            // 以后上线到了服务器，这里换成您的真实域名即可
-            String fileUrl = "http://localhost:8080/uploads/" + newFilename;
+            // 4. 拼接相对路径或可配置的公共访问前缀返回给前端
+            String prefix = (uploadUrlPrefix == null || uploadUrlPrefix.isBlank()) ? "/uploads/" : uploadUrlPrefix;
+            if (!prefix.endsWith("/")) {
+                prefix = prefix + "/";
+            }
+            String fileUrl = prefix + newFilename;
             return Result.success(fileUrl);
 
         } catch (IOException e) {

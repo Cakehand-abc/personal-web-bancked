@@ -27,4 +27,6 @@ public class SiteSetting {
     private Boolean useOldIntro; // 是否使用旧版文字动画
 
     private String defaultCoverUrl; // 全局默认封面图
+
+    private String aboutReadme; // About Me Markdown 内容
 }
